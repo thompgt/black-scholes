@@ -14,35 +14,35 @@ def monte_carlo_option_price(
     seed: Optional[int] = 42,
     antithetic: bool = True,
 ) -> float:
-	"""
-	Price a European call/put using Monte Carlo under GBM with risk-neutral drift.
+    """
+    Price a European call/put using Monte Carlo under GBM with risk-neutral drift.
 
-	Parameters
-	----------
-	S : float
-		Spot price.
-	K : float
-		Strike price.
-	T : float
-		Time to maturity in years.
-	r : float
-		Risk-free rate (continuously compounded).
-	sigma : float
-		Volatility of returns.
-	option_type : str
-		"call" or "put".
-	num_paths : int
-		Number of Monte Carlo paths (effective paths may double with antithetic).
-	seed : int | None
-		Random seed for reproducibility. If None, do not set seed.
-	antithetic : bool
-		Use antithetic variates variance reduction.
+    Parameters
+    ----------
+    S : float
+        Spot price.
+    K : float
+        Strike price.
+    T : float
+        Time to maturity in years.
+    r : float
+        Risk-free rate (continuously compounded).
+    sigma : float
+        Volatility of returns.
+    option_type : str
+        "call" or "put".
+    num_paths : int
+        Number of Monte Carlo paths (effective paths may double with antithetic).
+    seed : int | None
+        Random seed for reproducibility. If None, do not set seed.
+    antithetic : bool
+        Use antithetic variates variance reduction.
 
-	Returns
-	-------
-	float
-		Discounted Monte Carlo estimate of the option price.
-	"""
+    Returns
+    -------
+    float
+        Discounted Monte Carlo estimate of the option price.
+    """
     if T <= 0:
         intrinsic = max(0.0, S - K) if option_type == "call" else max(0.0, K - S)
         return float(intrinsic)

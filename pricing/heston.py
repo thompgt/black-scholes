@@ -18,12 +18,12 @@ def heston_monte_carlo_price(
     num_steps: int = 400,
     seed: Optional[int] = 7,
 ) -> float:
-	"""
-	Monte Carlo pricing of European options under the Heston stochastic volatility model
-	using full truncation Euler scheme to ensure non-negative variance.
+    """
+    Monte Carlo pricing of European options under the Heston stochastic volatility model
+    using full truncation Euler scheme to ensure non-negative variance.
 
-	Parameters follow common Heston notation.
-	"""
+    Parameters follow common Heston notation.
+    """
     if T <= 0:
         intrinsic = max(0.0, S0 - K) if option_type == "call" else max(0.0, K - S0)
         return float(intrinsic)
@@ -34,7 +34,7 @@ def heston_monte_carlo_price(
     dt = T / num_steps
     sqrt_dt = math.sqrt(dt)
 
-	# Correlated Brownian motions
+    # Correlated Brownian motions
     z2 = np.random.standard_normal(size=(num_steps, num_paths))
     z1_indep = np.random.standard_normal(size=(num_steps, num_paths))
     z1 = rho * z2 + math.sqrt(1.0 - rho * rho) * z1_indep
