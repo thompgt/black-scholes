@@ -70,7 +70,7 @@ class TestPricingModels(unittest.TestCase):
 			num_steps=300,
 			seed=3,
 		)
-		self.assertAlmostEqual(est, bs, delta=0.8)
+		self.assertAlmostEqual(hest, bs, delta=0.8)
 
 
 if __name__ == "__main__":
