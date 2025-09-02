@@ -33,22 +33,23 @@ A comprehensive web application for financial pricing calculations with interact
 │   ├── hull_white.py      # Hull-White model
 │   ├── heston.py          # Heston model
 │   └── tests.py           # Model validation tests
-└── requirements.txt       # Python dependencies
+
 ```
 
 ## Setup Instructions
 
-### Backend Setup
 
-1. **Install Python dependencies**:
+### Backend Setup 
+
+1. **Install Poetry dependencies**:
    ```bash
-   pip install -r requirements.txt
+   poetry install
    ```
 
 2. **Start the FastAPI backend**:
    ```bash
    cd backend
-   python main.py
+   poetry run python main.py
    ```
    The backend will run on `http://localhost:8000`
 
@@ -104,12 +105,13 @@ Interest rate model for pricing zero-coupon bonds. Models mean-reverting short r
 ### Heston
 Stochastic volatility model for option pricing. Accounts for volatility clustering and leverage effects.
 
+
 ## Testing
 
-Run the pricing model tests:
+Run the pricing model tests with Poetry:
 ```bash
 cd pricing
-python tests.py
+poetry run python tests.py
 ```
 
 ## Technologies Used
