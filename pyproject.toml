@@ -1,0 +1,21 @@
+[project]
+name = "black-scholes"
+version = "0.1.0"
+description = "Black Scholes Pricing model witrh visualizations"
+authors = [
+    {name = "Your Name",email = "you@example.com"}
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "numpy (>=1.23)",
+    "scipy (>=1.10)",
+    "fastapi (>=0.104.0)",
+    "uvicorn (>=0.24.0)",
+    "pydantic (>=2.0.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
