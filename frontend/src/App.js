@@ -20,7 +20,9 @@ function App() {
   const fetchModels = async () => {
     try {
       const response = await axios.get('/models');
-      setModels(response.data.models);
+  // Only keep CAPM and Black-Scholes
+  const filtered = response.data.models.filter(m => ['capm', 'black-scholes'].includes(m.id));
+  setModels(filtered);
     } catch (err) {
       setError('Failed to fetch models');
       console.error(err);
@@ -63,7 +65,7 @@ function App() {
     <div className="App">
       <header className="App-header">
         <h1>Financial Pricing Models</h1>
-        <p>Select a pricing model and enter parameters to calculate prices</p>
+  <p>Select CAPM or Black-Scholes model and enter parameters to calculate</p>
       </header>
 
       <main className="App-main">

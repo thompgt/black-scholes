@@ -14,19 +14,8 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
     switch (modelId) {
       case 'black_scholes':
         return { S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, option_type: 'call' };
-      case 'monte_carlo':
-        return { S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, option_type: 'call', num_paths: 10000 };
       case 'capm':
         return { risk_free_rate: 0.02, beta: 1.2, market_return: 0.08 };
-      case 'dcf':
-        return { cash_flows: [100, 110, 120], discount_rate: 0.1 };
-      case 'hull_white':
-        return { face_value: 1000, maturity: 5, r0: 0.03, mean_reversion_speed: 0.1, volatility: 0.02 };
-      case 'heston':
-        return { 
-          S0: 100, K: 100, T: 1, r: 0.05, kappa: 2, theta: 0.04, 
-          xi: 0.3, rho: -0.7, v0: 0.04, option_type: 'call' 
-        };
       default:
         return {};
     }
@@ -145,7 +134,7 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
   return (
     <div className="parameter-form">
       <h2>{model.name} Parameters</h2>
-      {model.parameters.map((param) => (
+      {(model.parameters || []).map((param) => (
         <div key={param} className="form-group">
           <label>{getParameterLabel(param)}</label>
           {renderParameterField(param)}

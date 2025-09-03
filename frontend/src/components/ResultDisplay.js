@@ -202,10 +202,17 @@ const ResultDisplay = ({ result }) => {
     <div className="result-display">
       <h2>Calculation Results</h2>
       
-      <div className="price-display">
-        <h3>Calculated Price</h3>
-        <p className="price-value">${result.price.toFixed(4)}</p>
-      </div>
+      {result.model === 'CAPM' ? (
+        <div className="price-display">
+          <h3>Expected Return</h3>
+          <p className="price-value">{result.price.toFixed(4)}</p>
+        </div>
+      ) : (
+        <div className="price-display">
+          <h3>Calculated Price</h3>
+          <p className="price-value">{result.price.toFixed(4)}</p>
+        </div>
+      )}
 
       <div className="parameters-display">
         <h3>Parameters Used</h3>
@@ -218,12 +225,17 @@ const ResultDisplay = ({ result }) => {
               </span>
             </div>
           ))}
+          ))}
+
         </div>
+
       </div>
 
-      {renderVisualization()}
-    </div>
-  );
+    {renderVisualization()}
+
+  </div>
+
+);
 };
 
 export default ResultDisplay;
