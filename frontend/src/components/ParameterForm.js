@@ -12,7 +12,7 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
 
   const getDefaultValues = (modelId) => {
     switch (modelId) {
-      case 'black_scholes':
+      case 'black-scholes':
         return { S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, option_type: 'call' };
       case 'capm':
         return { risk_free_rate: 0.02, beta: 1.2, market_return: 0.08 };
