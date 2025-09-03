@@ -214,24 +214,7 @@ const ResultDisplay = ({ result }) => {
         </div>
       )}
 
-      <div className="parameters-display">
-        <h3>Parameters Used</h3>
-        <div className="parameter-list">
-          {Object.entries(result.parameters).map(([key, value]) => (
-            <div key={key} className="parameter-item">
-              <span className="parameter-name">{key}:</span>
-              <span className="parameter-value">
-                {Array.isArray(value) ? `[${value.join(', ')}]` : value.toString()}
-              </span>
-            </div>
-          ))}
-          ))}
-
-        </div>
-
-      </div>
-
-    {renderVisualization()}
+      {renderVisualization()}
 
   </div>
 
