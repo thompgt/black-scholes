@@ -19,7 +19,7 @@ A comprehensive web application for financial pricing calculations with interact
 
 ## Setup Instructions
 
-This project uses Poetry for Python dependency management and a standard React toolchain for the frontend. The frontend can be managed with npm, yarn or pnpm—**pnpm is recommended** for faster installs and deterministic installs via the lockfile.
+This project uses Poetry for Python dependency management and a React frontend managed **exclusively with pnpm** for faster, more reliable installs. npm/yarn are no longer supported for this project.
 
 ### Backend Setup
 
@@ -38,45 +38,49 @@ This project uses Poetry for Python dependency management and a standard React t
 
    The backend will run on [http://localhost:8000](http://localhost:8000)
 
-### Frontend Setup (pnpm - recommended)
 
-If you prefer pnpm (recommended):
+### Frontend Setup
 
-1. **Install pnpm (one-time):**
+1. Install pnpm if you don't have it:
 
-   ```bash
-   npm install -g pnpm
-   # or with Corepack (bundled with recent Node versions):
-   # corepack enable && corepack prepare pnpm@latest --activate
-   ```
+  ```bash
+  npm install -g pnpm
+  ```
 
-2. **Install frontend dependencies and start the dev server:**
+2. Install frontend dependencies and start the dev server:
 
-   ```bash
-   cd frontend
-   pnpm install
-   pnpm start
-   ```
+  ```bash
+  cd frontend
+  pnpm install
+  pnpm start
+  ```
 
-   The frontend will run on [http://localhost:3000](http://localhost:3000)
-
-### Frontend Setup (npm / yarn)
-
-If you prefer npm or yarn, the standard commands also work:
-
-   ```bash
-   # npm
-   cd frontend
-   npm install
-   npm start
-
-   # yarn
-   cd frontend
-   yarn install
-   yarn start
-   ```
+  The frontend will run on [http://localhost:3000](http://localhost:3000)
 
 ---
+
+
+## How the Servers Communicate
+
+When both servers are running:
+
+- The **frontend** (React) runs on [http://localhost:3000](http://localhost:3000)
+- The **backend** (FastAPI) runs on [http://localhost:8000](http://localhost:8000)
+
+### Communication Flow
+
+1. The frontend sends HTTP requests to the backend API endpoints (e.g., `/models`, `/price/black-scholes`) using Axios.
+2. The backend receives the request, processes the pricing calculation, and returns a JSON response.
+3. The frontend receives the response and updates the UI with results and visualizations.
+
+CORS is enabled on the backend to allow requests from the frontend during development.
+
+Proxying: During development, the frontend dev server proxies API requests to the backend, so you do not need to manually configure CORS or change URLs in the frontend code.
+
+Example:
+
+- When you select a model and submit parameters in the frontend, it POSTs to `http://localhost:8000/price/{model}`.
+- The backend calculates the result and sends back JSON data, which the frontend displays.
 
 ## Usage
 
