@@ -13,9 +13,9 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
   const getDefaultValues = (modelId) => {
     switch (modelId) {
       case 'black-scholes':
-        return { S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, option_type: 'call' };
+        return { S: "100", K: "100", T: "1", r: "0.05", sigma: "0.2", option_type: 'call' };
       case 'capm':
-        return { risk_free_rate: 0.02, beta: 1.2, market_return: 0.08 };
+        return { risk_free_rate: "0.02", beta: "1.2", market_return: "0.08" };
       default:
         return {};
     }
@@ -29,12 +29,12 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
 
   const handleCashFlowChange = (index, value) => {
     const newCashFlows = [...(formData.cash_flows || [])];
-    newCashFlows[index] = parseFloat(value) || 0;
+    newCashFlows[index] = value;
     handleInputChange('cash_flows', newCashFlows);
   };
 
   const addCashFlow = () => {
-    const newCashFlows = [...(formData.cash_flows || []), 0];
+    const newCashFlows = [...(formData.cash_flows || []), "0"];
     handleInputChange('cash_flows', newCashFlows);
   };
 
@@ -93,9 +93,9 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
         return (
           <input
             type="number"
-            step="any"
+            step="0.0001"
             value={value}
-            onChange={(e) => handleInputChange(param, parseFloat(e.target.value) || 0)}
+            onChange={(e) => handleInputChange(param, e.target.value)}
             placeholder={`Enter ${param}`}
           />
         );
