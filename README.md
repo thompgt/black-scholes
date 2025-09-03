@@ -13,67 +13,80 @@ A comprehensive web application for financial pricing calculations with interact
 - **Interactive Visualizations**: Plotly.js charts for all models
 - **Modern UI**: React frontend with responsive design
 
-## Project Structure
+A comprehensive web application for financial pricing calculations with interactive visualizations.
 
-```
-├── backend/
-│   └── main.py              # FastAPI backend server
-├── frontend/
-│   ├── src/
-│   │   ├── components/      # React components
-│   │   ├── App.js          # Main app component
-│   │   └── App.css         # Styles
-│   ├── public/
-│   └── package.json        # Frontend dependencies
-├── pricing/
-│   ├── black_scholes.py    # Black-Scholes implementation
-│   ├── monte_carlo.py      # Monte Carlo simulation
-│   ├── capm.py            # CAPM model
-│   ├── dcf.py             # DCF calculations
-│   ├── hull_white.py      # Hull-White model
-│   ├── heston.py          # Heston model
-│   └── tests.py           # Model validation tests
-
-```
+---
 
 ## Setup Instructions
 
+This project uses Poetry for Python dependency management and a standard React toolchain for the frontend. The frontend can be managed with npm, yarn or pnpm—**pnpm is recommended** for faster installs and deterministic installs via the lockfile.
 
-### Backend Setup 
+### Backend Setup
 
-1. **Install Poetry dependencies**:
+1. **Install Poetry dependencies:**
+
    ```bash
    poetry install
    ```
 
-2. **Start the FastAPI backend**:
+2. **Start the FastAPI backend:**
+
    ```bash
    cd backend
    poetry run python main.py
    ```
-   The backend will run on `http://localhost:8000`
 
-### Frontend Setup
+   The backend will run on [http://localhost:8000](http://localhost:8000)
 
-1. **Install Node.js dependencies**:
+### Frontend Setup (pnpm - recommended)
+
+If you prefer pnpm (recommended):
+
+1. **Install pnpm (one-time):**
+
+   ```bash
+   npm install -g pnpm
+   # or with Corepack (bundled with recent Node versions):
+   # corepack enable && corepack prepare pnpm@latest --activate
+   ```
+
+2. **Install frontend dependencies and start the dev server:**
+
    ```bash
    cd frontend
-   npm install
+   pnpm install
+   pnpm start
    ```
 
-2. **Start the React development server**:
+   The frontend will run on [http://localhost:3000](http://localhost:3000)
+
+### Frontend Setup (npm / yarn)
+
+If you prefer npm or yarn, the standard commands also work:
+
    ```bash
+   # npm
+   cd frontend
+   npm install
    npm start
+
+   # yarn
+   cd frontend
+   yarn install
+   yarn start
    ```
-   The frontend will run on `http://localhost:3000`
+
+---
 
 ## Usage
 
-1. Open your browser and navigate to `http://localhost:3000`
+1. Open your browser and navigate to [http://localhost:3000](http://localhost:3000)
 2. Select a pricing model from the available options
 3. Enter the required parameters
 4. Click "Calculate Price" to see results
 5. View interactive visualizations for each model
+
+---
 
 ## API Endpoints
 
@@ -85,34 +98,18 @@ A comprehensive web application for financial pricing calculations with interact
 - `POST /price/hull-white` - Hull-White bond pricing
 - `POST /price/heston` - Heston option pricing
 
-## Model Descriptions
-
-### Black-Scholes
-European option pricing model with constant volatility assumption. Calculates option prices and Greeks (Delta, Gamma, Vega, Theta, Rho).
-
-### Monte Carlo
-Option pricing using Monte Carlo simulation with geometric Brownian motion. Shows price convergence as the number of simulation paths increases.
-
-### CAPM
-Capital Asset Pricing Model for calculating expected returns based on systematic risk (beta). Visualizes the Security Market Line.
-
-### DCF
-Discounted Cash Flow analysis for calculating Net Present Value. Supports custom cash flow timelines and discount rates.
-
-### Hull-White
-Interest rate model for pricing zero-coupon bonds. Models mean-reverting short rates with stochastic volatility.
-
-### Heston
-Stochastic volatility model for option pricing. Accounts for volatility clustering and leverage effects.
-
+---
 
 ## Testing
 
 Run the pricing model tests with Poetry:
+
 ```bash
 cd pricing
 poetry run python tests.py
 ```
+
+---
 
 ## Technologies Used
 
@@ -120,6 +117,51 @@ poetry run python tests.py
 - **Frontend**: React, Plotly.js, Axios
 - **Visualization**: Plotly.js interactive charts
 - **Styling**: CSS3 with responsive design
+
+---
+
+## Codebase Overview
+
+This section provides a high-level walkthrough of the main parts of the project and how they interact.
+
+### 1. Backend (FastAPI)
+
+- Located in `backend/main.py`.
+- Built with **FastAPI** and uses Pydantic models for request validation.
+- Defines:
+  - `GET /models` to list available pricing models and their parameters.
+  - `POST /price/{model}` endpoints for each model (`black-scholes`, `monte-carlo`, `capm`, `dcf`, `hull-white`, `heston`).
+- Imports core pricing functions from the `pricing/` directory.
+- Returns a JSON response containing:
+  - `price`: the computed numeric result.
+  - `model`: model name.
+  - `parameters`: the input parameters as provided.
+  - `visualization_data`: arrays for plotting (e.g., price vs. spot, convergence, yield curve).
+- CORS is configured to allow requests from `http://localhost:3000`.
+
+### 2. Pricing Models (Python)
+
+- All model implementations live under the `pricing/` folder:
+  - `black_scholes.py`: `black_scholes()`, `black_scholes_greeks()`
+  - `monte_carlo.py`: `monte_carlo_option_price()`
+  - `capm.py`: `capm_expected_return()`
+  - `dcf.py`: `npv()`, `perpetuity_value()`
+  - `hull_white.py`: `hull_white_zero_coupon_bond_price_mc()`
+  - `heston.py`: `heston_monte_carlo_price()`
+- Each function encapsulates the numerical logic and returns raw values to the API.
+- The `pricing/tests.py` file contains standalone test cases for validation of model outputs.
+
+### 3. Frontend (React)
+
+- Located in `frontend/src`:
+  - `App.js`: main React component that manages state and orchestrates API calls via `axios`.
+  - `components/ModelSelector.js`: dropdown for choosing a model.
+  - `components/ParameterForm.js`: dynamically generates form fields based on model parameters.
+  - `components/ResultDisplay.js`: renders numeric results and Plotly.js charts from `visualization_data`.
+- Uses **Plotly.js** (`react-plotly.js`) to render interactive charts in the browser.
+- The dev server (via `npm start`/`pnpm start`) proxies API calls to `http://localhost:8000` by default (see CORS). 
+
+---
 
 ## License
 

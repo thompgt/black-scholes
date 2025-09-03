@@ -10,7 +10,8 @@ import sys
 import os
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'pricing'))
 
-from black_scholes import black_scholes, black_scholes_greeks
+from black_scholes import black_scholes
+from greeks import black_scholes_greeks
 from monte_carlo import monte_carlo_option_price
 from capm import capm_expected_return
 from dcf import npv, perpetuity_value
@@ -95,13 +96,13 @@ async def get_models():
     return {
         "models": [
             {
-                "id": "black_scholes",
+                "id": "black-scholes",
                 "name": "Black-Scholes",
                 "description": "European option pricing with constant volatility",
                 "parameters": ["S", "K", "T", "r", "sigma", "option_type"]
             },
             {
-                "id": "monte_carlo",
+                "id": "monte-carlo",
                 "name": "Monte Carlo",
                 "description": "Option pricing using Monte Carlo simulation",
                 "parameters": ["S", "K", "T", "r", "sigma", "option_type", "num_paths"]
@@ -119,7 +120,7 @@ async def get_models():
                 "parameters": ["cash_flows", "discount_rate", "times"]
             },
             {
-                "id": "hull_white",
+                "id": "hull-white",
                 "name": "Hull-White",
                 "description": "Interest rate model for bond pricing",
                 "parameters": ["face_value", "maturity", "r0", "mean_reversion_speed", "volatility"]
