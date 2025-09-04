@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import debounce from 'lodash/debounce';
 import './App.css';
 import ModelSelector from './components/ModelSelector';
 import ParameterForm from './components/ParameterForm';
@@ -19,17 +20,15 @@ function App() {
 
   const fetchModels = async () => {
     try {
-      const response = await axios.get('/models');
-  // Only keep CAPM and Black-Scholes
-  const filtered = response.data.models.filter(m => ['capm', 'black-scholes'].includes(m.id));
-  setModels(filtered);
+      const response = await axios.get('http://localhost:8000/models');
+      // Only keep CAPM and Black-Scholes
+      const filtered = response.data.models.filter(m => ['capm', 'black-scholes'].includes(m.id));
+      setModels(filtered);
     } catch (err) {
       setError('Failed to fetch models');
       console.error(err);
     }
-  };
-
-  const handleModelSelect = (model) => {
+  };  const handleModelSelect = (model) => {
     setSelectedModel(model);
     setParameters({});
     setResult(null);
@@ -38,7 +37,25 @@ function App() {
 
   const handleParameterChange = (newParameters) => {
     setParameters(newParameters);
+    if (selectedModel) {
+      debouncedCalculate(newParameters);
+    }
   };
+
+  const debouncedCalculate = debounce(async (params) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const endpoint = `http://localhost:8000/price/${selectedModel.id}`;
+      const response = await axios.post(endpoint, params);
+      setResult(response.data);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Calculation failed');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, 500);
 
   const handleCalculate = async () => {
     if (!selectedModel || Object.keys(parameters).length === 0) {
@@ -50,7 +67,7 @@ function App() {
     setError(null);
 
     try {
-      const endpoint = `/price/${selectedModel.id}`;
+      const endpoint = `http://localhost:8000/price/${selectedModel.id}`;
       const response = await axios.post(endpoint, parameters);
       setResult(response.data);
     } catch (err) {
@@ -82,7 +99,6 @@ function App() {
                 model={selectedModel}
                 parameters={parameters}
                 onParameterChange={handleParameterChange}
-                onCalculate={handleCalculate}
                 loading={loading}
               />
             )}
@@ -97,7 +113,7 @@ function App() {
             )}
 
             {result && (
-              <ResultDisplay result={result} />
+              <ResultDisplay result={result} loading={loading} />
             )}
 
             {!result && !error && selectedModel && (

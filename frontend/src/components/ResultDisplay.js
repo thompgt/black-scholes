@@ -1,7 +1,14 @@
 import React from 'react';
 import Plot from 'react-plotly.js';
 
-const ResultDisplay = ({ result }) => {
+const ResultDisplay = ({ result, loading }) => {
+  if (loading) {
+    return <div className="result-display"><p>Calculating...</p></div>;
+  }
+
+  if (!result) {
+    return <div className="result-display"><p>No results to display. Please select a model and enter parameters.</p></div>;
+  }
   const renderVisualization = () => {
     if (!result.visualization_data) return null;
 
