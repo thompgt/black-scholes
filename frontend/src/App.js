@@ -5,6 +5,7 @@ import './App.css';
 import ModelSelector from './components/ModelSelector';
 import ParameterForm from './components/ParameterForm';
 import ResultDisplay from './components/ResultDisplay';
+import { generateCacheKey, getCachedResult, cacheResult, cleanupCache } from './utils/cacheUtils';
 
 function App() {
   const [models, setModels] = useState([]);
@@ -16,6 +17,9 @@ function App() {
 
   useEffect(() => {
     fetchModels();
+    
+    // Clean up old cache entries on startup
+    cleanupCache();
   }, []);
 
   const fetchModels = async () => {
@@ -43,17 +47,48 @@ function App() {
   };
 
   const debouncedCalculate = debounce(async (params) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const endpoint = `http://localhost:8000/price/${selectedModel.id}`;
-      const response = await axios.post(endpoint, params);
-      setResult(response.data);
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Calculation failed');
-      console.error(err);
-    } finally {
-      setLoading(false);
+    if (!selectedModel) return;
+    
+    // Generate a cache key for frontend tracking
+    const cacheKey = generateCacheKey(selectedModel.id, params);
+    
+    // Check local cache first for immediate response
+    const cachedResult = getCachedResult(selectedModel.id, params);
+    if (cachedResult) {
+      console.log('Cache hit in frontend!');
+      // Use cached data immediately
+      setResult(cachedResult);
+      
+      // We'll still make the API call in the background to ensure data freshness
+      // but the user sees results immediately
+      try {
+        const endpoint = `http://localhost:8000/price/${selectedModel.id}`;
+        const response = await axios.post(endpoint, params);
+        // Only update if the result has changed (to avoid UI flicker)
+        if (JSON.stringify(response.data) !== JSON.stringify(cachedResult)) {
+          setResult(response.data);
+          cacheResult(selectedModel.id, params, response.data);
+        }
+      } catch (err) {
+        // Silent error - we already showed the cached result
+        console.warn('Background refresh failed:', err);
+      }
+    } else {
+      // No cache hit, do a normal API call
+      setLoading(true);
+      setError(null);
+      try {
+        const endpoint = `http://localhost:8000/price/${selectedModel.id}`;
+        const response = await axios.post(endpoint, params);
+        setResult(response.data);
+        // Cache the result for future use
+        cacheResult(selectedModel.id, params, response.data);
+      } catch (err) {
+        setError(err.response?.data?.detail || 'Calculation failed');
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
     }
   }, 500);
 
@@ -63,19 +98,8 @@ function App() {
       return;
     }
 
-    setLoading(true);
-    setError(null);
-
-    try {
-      const endpoint = `http://localhost:8000/price/${selectedModel.id}`;
-      const response = await axios.post(endpoint, parameters);
-      setResult(response.data);
-    } catch (err) {
-      setError(err.response?.data?.detail || 'Calculation failed');
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
+    // Use the same logic as debouncedCalculate
+    debouncedCalculate(parameters);
   };
 
   return (

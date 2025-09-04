@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
@@ -18,6 +18,9 @@ from dcf import npv, perpetuity_value
 from hull_white import hull_white_zero_coupon_bond_price_mc
 from heston import heston_monte_carlo_price
 
+# Import database functions
+from database import init_db, get_cached_result, cache_result, cleanup_old_cache_entries
+
 app = FastAPI(title="Financial Pricing Models API", version="1.0.0")
 
 # CORS middleware
@@ -28,6 +31,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Initialize database
+@app.on_event("startup")
+async def startup_event():
+    """Run database initialization and cache cleanup on startup"""
+    init_db()
+    cleanup_old_cache_entries()
 
 # Pydantic models for request validation
 class BlackScholesRequest(BaseModel):
@@ -136,8 +146,19 @@ async def get_models():
     }
 
 @app.post("/price/black-scholes", response_model=PricingResponse)
-async def price_black_scholes(request: BlackScholesRequest):
+async def price_black_scholes(request: BlackScholesRequest, background_tasks: BackgroundTasks):
     """Price options using Black-Scholes model"""
+    
+    # Check cache first
+    model_id = "black-scholes"
+    parameters = request.dict()
+    cached_result = get_cached_result(model_id, parameters)
+    if cached_result:
+        print("Cache hit for Black-Scholes!")
+        return cached_result
+    
+    print("Cache miss for Black-Scholes, calculating...")
+    
     try:
         prices = black_scholes(
             request.S, request.K, request.T, request.r, 
@@ -163,7 +184,7 @@ async def price_black_scholes(request: BlackScholesRequest):
         call_profits = [max(s - request.K, 0) - prices['call'] for s in spot_prices]
         put_profits = [max(request.K - s, 0) - prices['put'] for s in spot_prices]
         
-        return PricingResponse(
+        result = PricingResponse(
             call_price=prices['call'],
             put_price=prices['put'],
             model="Black-Scholes",
@@ -180,12 +201,28 @@ async def price_black_scholes(request: BlackScholesRequest):
                 "greeks": greeks
             }
         )
+        
+        # Cache the result in the background to avoid delaying the response
+        background_tasks.add_task(cache_result, model_id, parameters, result.dict())
+        
+        return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/price/monte-carlo", response_model=PricingResponse)
-async def price_monte_carlo(request: MonteCarloRequest):
+async def price_monte_carlo(request: MonteCarloRequest, background_tasks: BackgroundTasks):
     """Price options using Monte Carlo simulation"""
+    
+    # Check cache first
+    model_id = "monte-carlo"
+    parameters = request.dict()
+    cached_result = get_cached_result(model_id, parameters)
+    if cached_result:
+        print("Cache hit for Monte Carlo!")
+        return cached_result
+    
+    print("Cache miss for Monte Carlo, calculating...")
+    
     try:
         price = monte_carlo_option_price(
             request.S, request.K, request.T, request.r, 
@@ -202,7 +239,7 @@ async def price_monte_carlo(request: MonteCarloRequest):
             )
             prices.append(p)
         
-        return PricingResponse(
+        result = PricingResponse(
             price=price,
             model="Monte Carlo",
             parameters=request.dict(),
@@ -211,6 +248,11 @@ async def price_monte_carlo(request: MonteCarloRequest):
                 "prices": prices
             }
         )
+        
+        # Cache the result in the background
+        background_tasks.add_task(cache_result, model_id, parameters, result.dict())
+        
+        return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
