@@ -12,21 +12,10 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
 
   const getDefaultValues = (modelId) => {
     switch (modelId) {
-      case 'black_scholes':
-        return { S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, option_type: 'call' };
-      case 'monte_carlo':
-        return { S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, option_type: 'call', num_paths: 10000 };
+      case 'black-scholes':
+        return { S: "100", K: "100", T: "1", r: "0.05", sigma: "0.2" };
       case 'capm':
-        return { risk_free_rate: 0.02, beta: 1.2, market_return: 0.08 };
-      case 'dcf':
-        return { cash_flows: [100, 110, 120], discount_rate: 0.1 };
-      case 'hull_white':
-        return { face_value: 1000, maturity: 5, r0: 0.03, mean_reversion_speed: 0.1, volatility: 0.02 };
-      case 'heston':
-        return { 
-          S0: 100, K: 100, T: 1, r: 0.05, kappa: 2, theta: 0.04, 
-          xi: 0.3, rho: -0.7, v0: 0.04, option_type: 'call' 
-        };
+        return { risk_free_rate: "0.02", beta: "1.2", market_return: "0.08" };
       default:
         return {};
     }
@@ -40,12 +29,12 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
 
   const handleCashFlowChange = (index, value) => {
     const newCashFlows = [...(formData.cash_flows || [])];
-    newCashFlows[index] = parseFloat(value) || 0;
+    newCashFlows[index] = value;
     handleInputChange('cash_flows', newCashFlows);
   };
 
   const addCashFlow = () => {
-    const newCashFlows = [...(formData.cash_flows || []), 0];
+    const newCashFlows = [...(formData.cash_flows || []), "0"];
     handleInputChange('cash_flows', newCashFlows);
   };
 
@@ -58,17 +47,6 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
     const value = formData[param] || '';
 
     switch (param) {
-      case 'option_type':
-        return (
-          <select
-            value={value}
-            onChange={(e) => handleInputChange(param, e.target.value)}
-          >
-            <option value="call">Call</option>
-            <option value="put">Put</option>
-          </select>
-        );
-
       case 'cash_flows':
         return (
           <div>
@@ -104,9 +82,9 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
         return (
           <input
             type="number"
-            step="any"
+            step="0.0001"
             value={value}
-            onChange={(e) => handleInputChange(param, parseFloat(e.target.value) || 0)}
+            onChange={(e) => handleInputChange(param, e.target.value)}
             placeholder={`Enter ${param}`}
           />
         );
@@ -120,7 +98,6 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
       T: 'Time to Maturity (years)',
       r: 'Risk-free Rate',
       sigma: 'Volatility',
-      option_type: 'Option Type',
       num_paths: 'Number of Paths',
       risk_free_rate: 'Risk-free Rate',
       beta: 'Beta',
@@ -145,7 +122,7 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
   return (
     <div className="parameter-form">
       <h2>{model.name} Parameters</h2>
-      {model.parameters.map((param) => (
+      {(model.parameters || []).map((param) => (
         <div key={param} className="form-group">
           <label>{getParameterLabel(param)}</label>
           {renderParameterField(param)}
