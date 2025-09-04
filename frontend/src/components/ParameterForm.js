@@ -13,7 +13,7 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
   const getDefaultValues = (modelId) => {
     switch (modelId) {
       case 'black-scholes':
-        return { S: "100", K: "100", T: "1", r: "0.05", sigma: "0.2", option_type: 'call' };
+        return { S: "100", K: "100", T: "1", r: "0.05", sigma: "0.2" };
       case 'capm':
         return { risk_free_rate: "0.02", beta: "1.2", market_return: "0.08" };
       default:
@@ -47,17 +47,6 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
     const value = formData[param] || '';
 
     switch (param) {
-      case 'option_type':
-        return (
-          <select
-            value={value}
-            onChange={(e) => handleInputChange(param, e.target.value)}
-          >
-            <option value="call">Call</option>
-            <option value="put">Put</option>
-          </select>
-        );
-
       case 'cash_flows':
         return (
           <div>
@@ -109,7 +98,6 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
       T: 'Time to Maturity (years)',
       r: 'Risk-free Rate',
       sigma: 'Volatility',
-      option_type: 'Option Type',
       num_paths: 'Number of Paths',
       risk_free_rate: 'Risk-free Rate',
       beta: 'Beta',

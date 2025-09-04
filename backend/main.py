@@ -36,7 +36,6 @@ class BlackScholesRequest(BaseModel):
     T: float
     r: float
     sigma: float
-    option_type: str = "call"
 
 class MonteCarloRequest(BaseModel):
     S: float
@@ -81,7 +80,9 @@ class HestonRequest(BaseModel):
     num_paths: int = 20000
 
 class PricingResponse(BaseModel):
-    price: float
+    price: Optional[float] = None # Single price to be used by CAPM
+    call_price: Optional[float] = None
+    put_price: Optional[float] = None
     model: str
     parameters: Dict[str, Any]
     visualization_data: Optional[Dict[str, Any]] = None
@@ -99,7 +100,7 @@ async def get_models():
                 "id": "black-scholes",
                 "name": "Black-Scholes",
                 "description": "European option pricing with constant volatility",
-                "parameters": ["S", "K", "T", "r", "sigma", "option_type"]
+                "parameters": ["S", "K", "T", "r", "sigma"]
             },
             {
                 "id": "monte-carlo",
@@ -138,29 +139,44 @@ async def get_models():
 async def price_black_scholes(request: BlackScholesRequest):
     """Price options using Black-Scholes model"""
     try:
-        price = black_scholes(
+        prices = black_scholes(
             request.S, request.K, request.T, request.r, 
-            request.sigma, request.option_type
+            request.sigma
         )
         
         # Calculate Greeks for visualization
         greeks = black_scholes_greeks(
             request.S, request.K, request.T, request.r, 
-            request.sigma, request.option_type
+            request.sigma
         )
         
         # Generate visualization data
         spot_prices = np.linspace(request.S * 0.5, request.S * 1.5, 100)
-        prices = [black_scholes(s, request.K, request.T, request.r, request.sigma, request.option_type) 
-                 for s in spot_prices]
+        call_prices = [black_scholes(s, request.K, request.T, request.r, request.sigma)['call'] 
+                       for s in spot_prices]
+        put_prices = [black_scholes(s, request.K, request.T, request.r, request.sigma)['put'] 
+                      for s in spot_prices]
+        # Payoff at expiration (intrinsic value)
+        call_payoffs = [max(s - request.K, 0) for s in spot_prices]
+        put_payoffs = [max(request.K - s, 0) for s in spot_prices]
+        # Profit/Loss = Payoff - Premium paid
+        call_profits = [max(s - request.K, 0) - prices['call'] for s in spot_prices]
+        put_profits = [max(request.K - s, 0) - prices['put'] for s in spot_prices]
         
         return PricingResponse(
-            price=price,
+            call_price=prices['call'],
+            put_price=prices['put'],
             model="Black-Scholes",
             parameters=request.dict(),
             visualization_data={
                 "spot_prices": spot_prices.tolist(),
-                "option_prices": prices,
+                "call_prices": call_prices,
+                "put_prices": put_prices,
+                "call_payoffs": call_payoffs,
+                "put_payoffs": put_payoffs,
+                "call_profits": call_profits,
+                "put_profits": put_profits,
+                "strike_price": request.K,
                 "greeks": greeks
             }
         )

@@ -10,39 +10,150 @@ const ResultDisplay = ({ result }) => {
 
     switch (model) {
       case 'Black-Scholes':
+        // Debug: Log the data to see what we're receiving
+        console.log('Black-Scholes visualization data:', data);
+        
+        // Check if we have the basic data
+        if (!data || !data.spot_prices || !data.call_prices || !data.put_prices) {
+          return <div>Loading basic visualization data...</div>;
+        }
+        
+        // For now, let's render without the profit lines if they're missing
+        const hasAdvancedData = data.call_profits && data.put_profits && data.call_payoffs && data.put_payoffs;
+        
         return (
           <div className="visualization">
-            <h3>Option Price vs Spot Price</h3>
-            <Plot
-              data={[
-                {
-                  x: data.spot_prices,
-                  y: data.option_prices,
-                  type: 'scatter',
-                  mode: 'lines',
-                  name: 'Option Price',
-                  line: { color: '#667eea' }
-                }
-              ]}
-              layout={{
-                title: 'Black-Scholes Option Pricing',
-                xaxis: { title: 'Spot Price' },
-                yaxis: { title: 'Option Price' },
-                height: 400,
-                margin: { l: 50, r: 50, t: 50, b: 50 }
-              }}
-            />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+              <div>
+                <h3>Call Option</h3>
+                <Plot
+                  data={[
+                    {
+                      x: data.spot_prices,
+                      y: data.call_prices,
+                      type: 'scatter',
+                      mode: 'lines',
+                      name: 'Call Price',
+                      line: { color: '#667eea', width: 3 }
+                    },
+                    ...(hasAdvancedData ? [
+                      {
+                        x: data.spot_prices,
+                        y: data.call_payoffs,
+                        type: 'scatter',
+                        mode: 'lines',
+                        name: 'Call Payoff',
+                        line: { color: '#28a745', dash: 'dot', width: 2 }
+                      },
+                      {
+                        x: data.spot_prices,
+                        y: data.call_profits,
+                        type: 'scatter',
+                        mode: 'lines',
+                        name: 'Call Profit/Loss',
+                        line: { color: '#ffc107', dash: 'dash', width: 2 }
+                      }
+                    ] : []),
+                    ...(data.strike_price ? [{
+                      x: [data.strike_price, data.strike_price],
+                      y: hasAdvancedData ? 
+                        [Math.min(...data.call_profits, ...data.call_prices) - 1, Math.max(...data.call_prices, ...data.call_payoffs) + 1] :
+                        [0, Math.max(...data.call_prices) * 1.1],
+                      type: 'scatter',
+                      mode: 'lines',
+                      name: 'Strike Price',
+                      line: { color: '#6c757d', dash: 'dashdot', width: 1 }
+                    }] : [])
+                  ]}
+                  layout={{
+                    xaxis: { title: 'Spot Price' },
+                    yaxis: { title: 'Value' },
+                    height: 400,
+                    margin: { l: 50, r: 50, t: 30, b: 50 },
+                    showlegend: true,
+                    legend: { x: 0, y: 1 }
+                  }}
+                  config={{ displayModeBar: false }}
+                />
+              </div>
+              
+              <div>
+                <h3>Put Option</h3>
+                <Plot
+                  data={[
+                    {
+                      x: data.spot_prices,
+                      y: data.put_prices,
+                      type: 'scatter',
+                      mode: 'lines',
+                      name: 'Put Price',
+                      line: { color: '#dc3545', width: 3 }
+                    },
+                    ...(hasAdvancedData ? [
+                      {
+                        x: data.spot_prices,
+                        y: data.put_payoffs,
+                        type: 'scatter',
+                        mode: 'lines',
+                        name: 'Put Payoff',
+                        line: { color: '#28a745', dash: 'dot', width: 2 }
+                      },
+                      {
+                        x: data.spot_prices,
+                        y: data.put_profits,
+                        type: 'scatter',
+                        mode: 'lines',
+                        name: 'Put Profit/Loss',
+                        line: { color: '#ffc107', dash: 'dash', width: 2 }
+                      }
+                    ] : []),
+                    ...(data.strike_price ? [{
+                      x: [data.strike_price, data.strike_price],
+                      y: hasAdvancedData ? 
+                        [Math.min(...data.put_profits, ...data.put_prices) - 1, Math.max(...data.put_prices, ...data.put_payoffs) + 1] :
+                        [0, Math.max(...data.put_prices) * 1.1],
+                      type: 'scatter',
+                      mode: 'lines',
+                      name: 'Strike Price',
+                      line: { color: '#6c757d', dash: 'dashdot', width: 1 }
+                    }] : [])
+                  ]}
+                  layout={{
+                    xaxis: { title: 'Spot Price' },
+                    yaxis: { title: 'Value' },
+                    height: 400,
+                    margin: { l: 50, r: 50, t: 30, b: 50 },
+                    showlegend: true,
+                    legend: { x: 0, y: 1 }
+                  }}
+                  config={{ displayModeBar: false }}
+                />
+              </div>
+            </div>
+            
             <div style={{ marginTop: '20px' }}>
               <h4>Greeks</h4>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px' }}>
-                {Object.entries(data.greeks).map(([greek, value]) => (
-                  <div key={greek} style={{ textAlign: 'center', padding: '10px', background: '#f8f9fa', borderRadius: '5px' }}>
-                    <div style={{ fontWeight: 'bold', color: '#667eea' }}>{greek.toUpperCase()}</div>
+                {data.greeks && data.greeks.call && Object.entries(data.greeks.call).map(([greek, value]) => (
+                  <div key={`call-${greek}`} style={{ textAlign: 'center', padding: '10px', background: '#f8f9fa', borderRadius: '5px' }}>
+                    <div style={{ fontWeight: 'bold', color: '#667eea' }}>Call {greek.toUpperCase()}</div>
+                    <div>{value.toFixed(4)}</div>
+                  </div>
+                ))}
+                {data.greeks && data.greeks.put && Object.entries(data.greeks.put).map(([greek, value]) => (
+                  <div key={`put-${greek}`} style={{ textAlign: 'center', padding: '10px', background: '#f8f9fa', borderRadius: '5px' }}>
+                    <div style={{ fontWeight: 'bold', color: '#dc3545' }}>Put {greek.toUpperCase()}</div>
                     <div>{value.toFixed(4)}</div>
                   </div>
                 ))}
               </div>
             </div>
+            
+            {!hasAdvancedData && (
+              <div style={{ marginTop: '20px', padding: '10px', background: '#fff3cd', borderRadius: '5px', color: '#856404' }}>
+                Note: Profit/Loss and Payoff lines are not available. Check browser console for data details.
+              </div>
+            )}
           </div>
         );
 
@@ -207,6 +318,13 @@ const ResultDisplay = ({ result }) => {
           <h3>Expected Return</h3>
           <p className="price-value">{result.price.toFixed(4)}</p>
         </div>
+      ) : result.model === 'Black-Scholes' ? (
+        <div className="price-display">
+          <h3>Call Price</h3>
+          <p className="price-value">{result.call_price.toFixed(4)}</p>
+          <h3>Put Price</h3>
+          <p className="price-value">{result.put_price.toFixed(4)}</p>
+        </div>
       ) : (
         <div className="price-display">
           <h3>Calculated Price</h3>
@@ -219,6 +337,4 @@ const ResultDisplay = ({ result }) => {
   </div>
 
 );
-};
-
-export default ResultDisplay;
+};export default ResultDisplay;

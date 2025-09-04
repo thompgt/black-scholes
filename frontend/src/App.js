@@ -70,7 +70,7 @@ function App() {
 
       <main className="App-main">
         <div className="container">
-          <div className="left-panel">
+          <div className="sidebar">
             <ModelSelector 
               models={models} 
               selectedModel={selectedModel}
@@ -88,7 +88,7 @@ function App() {
             )}
           </div>
 
-          <div className="right-panel">
+          <div className="main-content">
             {error && (
               <div className="error-message">
                 <h3>Error</h3>
@@ -98,6 +98,18 @@ function App() {
 
             {result && (
               <ResultDisplay result={result} />
+            )}
+
+            {!result && !error && selectedModel && (
+              <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+                <h3>Enter parameters and click Calculate to see results</h3>
+              </div>
+            )}
+
+            {!selectedModel && (
+              <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+                <h3>Select a model from the sidebar to get started</h3>
+              </div>
             )}
           </div>
         </div>
