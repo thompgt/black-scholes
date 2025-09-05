@@ -2,20 +2,62 @@ import React, { useState, useEffect } from 'react';
 
 const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
   const [formData, setFormData] = useState({});
+  const [riskFreeRate, setRiskFreeRate] = useState(null);
 
   useEffect(() => {
     // Initialize form with default values based on model
     const defaults = getDefaultValues(model.id);
     setFormData(defaults);
     onParameterChange(defaults);
+
+    // Fetch risk-free rate if model uses 'r' or 'risk_free_rate' parameter
+    if (model.parameters && (model.parameters.includes('r') || model.parameters.includes('risk_free_rate'))) {
+      fetchRiskFreeRate();
+    }
   }, [model]);
+
+  const fetchRiskFreeRate = async () => {
+    try {
+      const response = await fetch('http://localhost:8000/risk-free-rate');
+      const data = await response.json();
+      setRiskFreeRate(data.risk_free_rate);
+      // Update form data with fetched rate
+      setFormData(prev => {
+        const newData = { ...prev };
+        if (model.id === 'capm') {
+          newData.risk_free_rate = data.risk_free_rate.toFixed(4);
+        } else if (model.parameters && model.parameters.includes('r')) {
+          newData.r = data.risk_free_rate.toFixed(4);
+        }
+        onParameterChange(newData);
+        return newData;
+      });
+    } catch (error) {
+      console.error('Error fetching risk-free rate:', error);
+      // Set fallback
+      setFormData(prev => {
+        const newData = { ...prev };
+        if (model.id === 'capm') {
+          newData.risk_free_rate = "0.05";
+        } else if (model.parameters && model.parameters.includes('r')) {
+          newData.r = "0.05";
+        }
+        onParameterChange(newData);
+        return newData;
+      });
+    }
+  };
 
   const getDefaultValues = (modelId) => {
     switch (modelId) {
       case 'black-scholes':
-        return { S: "100", K: "100", T: "1", r: "0.05", sigma: "0.2" };
+        return { S: "100", K: "100", T: "1", r: "", sigma: "0.2" };
+      case 'monte-carlo':
+        return { S: "100", K: "100", T: "1", r: "", sigma: "0.2", option_type: "call", num_paths: "10000" };
       case 'capm':
-        return { risk_free_rate: "0.02", beta: "1.2", market_return: "0.08" };
+        return { risk_free_rate: "", beta: "1.2", market_return: "0.08" };
+      case 'heston':
+        return { S0: "100", K: "100", T: "1", r: "", kappa: "2", theta: "0.04", xi: "0.3", rho: "-0.7", v0: "0.04", option_type: "call", num_paths: "20000" };
       default:
         return {};
     }
@@ -79,6 +121,28 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
         );
 
       default:
+        const isRiskFree = param === 'r' || param === 'risk_free_rate';
+        const helpText = getParameterHelpText(param);
+        return (
+          <div>
+            <input
+              type="number"
+              step="0.0001"
+              value={value}
+              onChange={(e) => handleInputChange(param, e.target.value)}
+              placeholder={isRiskFree && value === "" ? "Fetching risk-free rate..." : `Enter ${param}`}
+            />
+            {helpText && (
+              <small style={{ 
+                color: '#666', 
+                fontSize: '0.8em', 
+                marginTop: '2px', 
+                display: 'block',
+                backgroundColor: 'transparent'
+              }}>
+                {helpText}
+              </small>
+            )}
         // Use slider for numeric parameters
         const sliderConfig = getSliderConfig(param);
         return (
@@ -121,6 +185,13 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
     return labels[param] || param;
   };
 
+  const getParameterHelpText = (param) => {
+    const helpTexts = {
+      r: 'Fetched live from 10-year US Treasury yield (^TNX)',
+      risk_free_rate: 'Fetched live from 10-year US Treasury yield (^TNX)'
+    };
+    return helpTexts[param] || '';
+    
   const getSliderConfig = (param) => {
     const configs = {
       S: { min: 0, max: 200, step: 1 },

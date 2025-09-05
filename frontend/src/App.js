@@ -104,53 +104,88 @@ function App() {
 
   return (
     <div className="App">
-      <header className="App-header">
-        <h1>Financial Pricing Models</h1>
-  <p>Select CAPM or Black-Scholes model and enter parameters to calculate</p>
-      </header>
+      {/* Floating Header with Model Selection */}
+      <div className="floating-header">
+        <div className="floating-header-content">
+          <h2>Financial Pricing Models</h2>
+          <div className="floating-model-selector">
+            {models.map((model) => (
+              <button
+                key={model.id}
+                className={`floating-model-button ${selectedModel?.id === model.id ? 'active' : ''}`}
+                onClick={() => handleModelSelect(model)}
+              >
+                {model.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
       <main className="App-main">
         <div className="container">
-          <div className="sidebar">
-            <ModelSelector 
-              models={models} 
-              selectedModel={selectedModel}
-              onModelSelect={handleModelSelect}
-            />
-            
+          <div className="content-wrapper">
             {selectedModel && (
-              <ParameterForm
-                model={selectedModel}
-                parameters={parameters}
-                onParameterChange={handleParameterChange}
-                loading={loading}
-              />
-            )}
+<main className="App-main">
+  <div className="container">
+    <div className="content-wrapper">
+      {selectedModel && (
+        <div className="model-content">
+          <ParameterForm
+            model={selectedModel}
+            parameters={parameters}
+            onParameterChange={handleParameterChange}
+            onCalculate={handleCalculate}
+            loading={loading}
+          />
+        </div>
+      )}
+
+      <div className="results-section">
+        {error && (
+          <div className="error-message">
+            <h3>Error</h3>
+            <p>{error}</p>
           </div>
+        )}
 
-          <div className="main-content">
-            {error && (
-              <div className="error-message">
-                <h3>Error</h3>
-                <p>{error}</p>
-              </div>
-            )}
+        {result && (
+          <ResultDisplay result={result} loading={loading} />
+        )}
 
-            {result && (
-              <ResultDisplay result={result} loading={loading} />
-            )}
+        {!result && !error && selectedModel && (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+            <h3>Enter parameters and click Calculate to see results</h3>
+          </div>
+        )}
 
-            {!result && !error && selectedModel && (
-              <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
-                <h3>Enter parameters and click Calculate to see results</h3>
-              </div>
-            )}
+        {!selectedModel && (
+          <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+            <h3>Select a model from the top to get started</h3>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</main>
 
-            {!selectedModel && (
-              <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
-                <h3>Select a model from the sidebar to get started</h3>
-              </div>
-            )}
+
+              {result && (
+                <ResultDisplay result={result} />
+              )}
+
+              {!result && !error && selectedModel && (
+                <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+                  <h3>Enter parameters and click Calculate to see results</h3>
+                </div>
+              )}
+
+              {!selectedModel && (
+                <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+                  <h3>Select a model from the top to get started</h3>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </main>
