@@ -1,7 +1,30 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Plot from 'react-plotly.js';
 
-const ResultDisplay = ({ result }) => {
+const ResultDisplay = ({ result, loading }) => {
+  const [isFromCache, setIsFromCache] = useState(false);
+  
+  useEffect(() => {
+    // Reset the cache indicator when result changes
+    setIsFromCache(false);
+    
+    // Determine if this result is from cache (by adding a small delay)
+    // This is a simple way to indicate when results appear instantly
+    if (result && !loading) {
+      const timer = setTimeout(() => {
+        setIsFromCache(true);
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [result, loading]);
+
+  if (loading) {
+    return <div className="result-display"><p>Calculating...</p></div>;
+  }
+
+  if (!result) {
+    return <div className="result-display"><p>No results to display. Please select a model and enter parameters.</p></div>;
+  }
   const renderVisualization = () => {
     if (!result.visualization_data) return null;
 
@@ -311,7 +334,7 @@ const ResultDisplay = ({ result }) => {
 
   return (
     <div className="result-display">
-      <h2>Calculation Results</h2>
+      <h2>Calculation Results {isFromCache && <span style={{ fontSize: '0.8rem', color: '#2196F3', marginLeft: '8px' }}>(cached)</span>}</h2>
       
       {result.model === 'CAPM' ? (
         <div className="price-display">

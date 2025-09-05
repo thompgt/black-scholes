@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
-const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, loading }) => {
+const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
   const [formData, setFormData] = useState({});
 
   useEffect(() => {
@@ -79,14 +79,16 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
         );
 
       default:
+        // Use slider for numeric parameters
+        const sliderConfig = getSliderConfig(param);
         return (
-          <input
-            type="number"
-            step="0.0001"
-            value={value}
-            onChange={(e) => handleInputChange(param, e.target.value)}
-            placeholder={`Enter ${param}`}
-          />
+          <div>
+            <label>{getParameterLabel(param)}: {value}</label>
+            <input
+              onChange={(e) => handleInputChange(param, parseFloat(e.target.value))}
+              style={{ width: '100%' }}
+            />
+          </div>
         );
     }
   };
@@ -119,6 +121,33 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
     return labels[param] || param;
   };
 
+  const getSliderConfig = (param) => {
+    const configs = {
+      S: { min: 0, max: 200, step: 1 },
+      K: { min: 0, max: 200, step: 1 },
+      T: { min: 0.01, max: 5, step: 0.01 },
+      r: { min: 0, max: 0.1, step: 0.001 },
+      sigma: { min: 0.01, max: 1, step: 0.01 },
+      num_paths: { min: 100, max: 10000, step: 100 },
+      risk_free_rate: { min: 0, max: 0.1, step: 0.001 },
+      beta: { min: 0, max: 2, step: 0.01 },
+      market_return: { min: 0, max: 0.2, step: 0.001 },
+      discount_rate: { min: 0, max: 0.1, step: 0.001 },
+      face_value: { min: 0, max: 1000, step: 1 },
+      maturity: { min: 0.01, max: 30, step: 0.01 },
+      r0: { min: 0, max: 0.1, step: 0.001 },
+      mean_reversion_speed: { min: 0, max: 1, step: 0.01 },
+      volatility: { min: 0.01, max: 1, step: 0.01 },
+      S0: { min: 0, max: 200, step: 1 },
+      kappa: { min: 0, max: 1, step: 0.01 },
+      theta: { min: 0, max: 1, step: 0.01 },
+      xi: { min: 0, max: 1, step: 0.01 },
+      rho: { min: -1, max: 1, step: 0.01 },
+      v0: { min: 0, max: 1, step: 0.01 }
+    };
+    return configs[param] || { min: 0, max: 100, step: 1 };
+  };
+
   return (
     <div className="parameter-form">
       <h2>{model.name} Parameters</h2>
@@ -128,13 +157,6 @@ const ParameterForm = ({ model, parameters, onParameterChange, onCalculate, load
           {renderParameterField(param)}
         </div>
       ))}
-      <button
-        className="calculate-btn"
-        onClick={onCalculate}
-        disabled={loading}
-      >
-        {loading ? 'Calculating...' : 'Calculate Price'}
-      </button>
     </div>
   );
 };
