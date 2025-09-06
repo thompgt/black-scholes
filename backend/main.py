@@ -17,20 +17,7 @@ from capm import capm_expected_return
 from dcf import npv, perpetuity_value
 from hull_white import hull_white_zero_coupon_bond_price_mc
 from heston import heston_monte_carlo_price
-import yfinance as yf
 
-def get_risk_free_rate():
-    """Fetch the current 10-year Treasury yield as risk-free rate"""
-    try:
-        treasury = yf.Ticker("^TNX")
-        data = treasury.history(period="1d")
-        if not data.empty:
-            return data['Close'].iloc[-1] / 100  # Convert percentage to decimal
-        else:
-            return 0.05  # Fallback rate
-    except Exception as e:
-        print(f"Error fetching risk-free rate: {e}")
-        return 0.05  # Fallback rate
 # Import database functions
 from database import init_db, get_cached_result, cache_result, cleanup_old_cache_entries
 
@@ -113,12 +100,6 @@ class PricingResponse(BaseModel):
 @app.get("/")
 async def root():
     return {"message": "Financial Pricing Models API"}
-
-@app.get("/risk-free-rate")
-async def get_risk_free_rate_endpoint():
-    """Get the current risk-free rate"""
-    rate = get_risk_free_rate()
-    return {"risk_free_rate": rate}
 
 @app.get("/models")
 async def get_models():
