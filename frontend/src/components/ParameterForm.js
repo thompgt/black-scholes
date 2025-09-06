@@ -85,7 +85,12 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
           <div>
             <label>{getParameterLabel(param)}: {value}</label>
             <input
-              onChange={(e) => handleInputChange(param, parseFloat(e.target.value))}
+              type="range"
+              min={sliderConfig.min}
+              max={sliderConfig.max}
+              step={sliderConfig.step}
+              value={value}
+              onChange={(e) => handleInputChange(param, e.target.value)}
               style={{ width: '100%' }}
             />
           </div>
