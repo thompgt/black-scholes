@@ -114,11 +114,29 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
         );
 
       default:
-        // Use slider for numeric parameters
+        // Use slider and text input for numeric parameters
         const sliderConfig = getSliderConfig(param);
         return (
-          <div>
-            <label>{getParameterLabel(param)}: {value}</label>
+          <div style={{ marginBottom: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '5px' }}>
+              <label style={{ minWidth: '120px' }}>{getParameterLabel(param)}:</label>
+              <input
+                type="number"
+                min={sliderConfig.min}
+                max={sliderConfig.max}
+                step={sliderConfig.step}
+                value={value}
+                onChange={(e) => handleInputChange(param, e.target.value)}
+                style={{ 
+                  width: '100px', 
+                  padding: '4px 8px', 
+                  border: '1px solid #ccc', 
+                  borderRadius: '4px',
+                  fontSize: '14px'
+                }}
+                placeholder="Enter value"
+              />
+            </div>
             <input
               type="range"
               min={sliderConfig.min}
@@ -126,7 +144,7 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
               step={sliderConfig.step}
               value={value}
               onChange={(e) => handleInputChange(param, e.target.value)}
-              style={{ width: '100%' }}
+              style={{ width: '100%', marginTop: '5px' }}
             />
           </div>
         );

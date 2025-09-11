@@ -39,6 +39,8 @@ Thumbs.db
 *.cache
 *.tmp
 *.bak
+cache.db
+*.db
 
 # Docker
 *.pid
