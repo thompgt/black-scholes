@@ -5,11 +5,7 @@ A comprehensive web application for financial pricing calculations with interact
 ## Features
 
 - **Black-Scholes Model**: European option pricing with Greeks calculation
-- **Monte Carlo Simulation**: Option pricing using Monte Carlo methods
 - **CAPM**: Capital Asset Pricing Model for expected returns
-- **DCF**: Discounted Cash Flow analysis
-- **Hull-White Model**: Interest rate modeling for bond pricing
-- **Heston Model**: Stochastic volatility option pricing
 - **Interactive Visualizations**: Plotly.js charts for all models
 - **Modern UI**: React frontend with responsive design
 
@@ -96,11 +92,7 @@ Example:
 
 - `GET /models` - Get available pricing models
 - `POST /price/black-scholes` - Black-Scholes option pricing
-- `POST /price/monte-carlo` - Monte Carlo option pricing
 - `POST /price/capm` - CAPM expected return calculation
-- `POST /price/dcf` - DCF NPV calculation
-- `POST /price/hull-white` - Hull-White bond pricing
-- `POST /price/heston` - Heston option pricing
 
 ---
 
@@ -134,7 +126,7 @@ This section provides a high-level walkthrough of the main parts of the project 
 - Built with **FastAPI** and uses Pydantic models for request validation.
 - Defines:
   - `GET /models` to list available pricing models and their parameters.
-  - `POST /price/{model}` endpoints for each model (`black-scholes`, `monte-carlo`, `capm`, `dcf`, `hull-white`, `heston`).
+  - `POST /price/{model}` endpoints for each model (`black-scholes`, `capm`).
 - Imports core pricing functions from the `pricing/` directory.
 - Returns a JSON response containing:
   - `price`: the computed numeric result.
@@ -147,11 +139,7 @@ This section provides a high-level walkthrough of the main parts of the project 
 
 - All model implementations live under the `pricing/` folder:
   - `black_scholes.py`: `black_scholes()`, `black_scholes_greeks()`
-  - `monte_carlo.py`: `monte_carlo_option_price()`
   - `capm.py`: `capm_expected_return()`
-  - `dcf.py`: `npv()`, `perpetuity_value()`
-  - `hull_white.py`: `hull_white_zero_coupon_bond_price_mc()`
-  - `heston.py`: `heston_monte_carlo_price()`
 - Each function encapsulates the numerical logic and returns raw values to the API.
 - The `pricing/tests.py` file contains standalone test cases for validation of model outputs.
 
