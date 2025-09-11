@@ -1,21 +1,56 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 
 const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
   const [formData, setFormData] = useState({});
 
   useEffect(() => {
     // Initialize form with default values based on model
-    const defaults = getDefaultValues(model.id);
-    setFormData(defaults);
-    onParameterChange(defaults);
+    const initializeDefaults = async () => {
+      const defaults = await getDefaultValues(model.id);
+      setFormData(defaults);
+      onParameterChange(defaults);
+    };
+    initializeDefaults();
   }, [model]);
 
-  const getDefaultValues = (modelId) => {
+  const getDefaultValues = async (modelId) => {
     switch (modelId) {
       case 'black-scholes':
-        return { S: "100", K: "100", T: "1", r: "0.05", sigma: "0.2" };
+        try {
+          // Fetch current risk-free rate from backend
+          const response = await axios.get('/risk-free-rate');
+          const riskFreeRate = response.data.risk_free_rate;
+          const formattedRate = (riskFreeRate).toFixed(3);
+          console.log(`Risk-free rate fetched from yfinance: ${formattedRate}`);
+          return { 
+            S: "100", 
+            K: "100", 
+            T: "1", 
+            r: formattedRate, 
+            sigma: "0.2" 
+          };
+        } catch (error) {
+          console.error('Failed to fetch risk-free rate, using fallback:', error);
+          // Fallback to default if API call fails
+          return { S: "100", K: "100", T: "1", r: "0.05", sigma: "0.2" };
+        }
       case 'capm':
-        return { risk_free_rate: "0.02", beta: "1.2", market_return: "0.08" };
+        try {
+          // Also fetch risk-free rate for CAPM model
+          const response = await axios.get('/risk-free-rate');
+          const riskFreeRate = response.data.risk_free_rate;
+          const formattedRate = (riskFreeRate).toFixed(3);
+          console.log(`Risk-free rate fetched from yfinance for CAPM: ${formattedRate}`);
+          return { 
+            risk_free_rate: formattedRate, 
+            beta: "1.2", 
+            market_return: "0.08" 
+          };
+        } catch (error) {
+          console.error('Failed to fetch risk-free rate for CAPM, using fallback:', error);
+          return { risk_free_rate: "0.02", beta: "1.2", market_return: "0.08" };
+        }
       default:
         return {};
     }

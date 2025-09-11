@@ -278,8 +278,19 @@ async def price_monte_carlo(request: MonteCarloRequest, background_tasks: Backgr
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/price/capm", response_model=PricingResponse)
-async def price_capm(request: CAPMRequest):
+async def price_capm(request: CAPMRequest, background_tasks: BackgroundTasks):
     """Calculate expected return using CAPM"""
+    
+    # Check cache first
+    model_id = "capm"
+    parameters = request.dict()
+    cached_result = get_cached_result(model_id, parameters)
+    if cached_result:
+        print("Cache hit for CAPM!")
+        return cached_result
+    
+    print("Cache miss for CAPM, calculating...")
+    
     try:
         expected_return = capm_expected_return(
             request.risk_free_rate, request.beta, request.market_return
@@ -290,7 +301,7 @@ async def price_capm(request: CAPMRequest):
         returns = [capm_expected_return(request.risk_free_rate, beta, request.market_return) 
                   for beta in betas]
         
-        return PricingResponse(
+        result = PricingResponse(
             price=expected_return,
             model="CAPM",
             parameters=request.dict(),
@@ -300,12 +311,28 @@ async def price_capm(request: CAPMRequest):
                 "market_point": [1.0, request.market_return]
             }
         )
+        
+        # Cache the result in the background
+        background_tasks.add_task(cache_result, model_id, parameters, result.dict())
+        
+        return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/price/dcf", response_model=PricingResponse)
-async def price_dcf(request: DCFRequest):
+async def price_dcf(request: DCFRequest, background_tasks: BackgroundTasks):
     """Calculate NPV using DCF model"""
+    
+    # Check cache first
+    model_id = "dcf"
+    parameters = request.dict()
+    cached_result = get_cached_result(model_id, parameters)
+    if cached_result:
+        print("Cache hit for DCF!")
+        return cached_result
+    
+    print("Cache miss for DCF, calculating...")
+    
     try:
         npv_value = npv(request.cash_flows, request.discount_rate, request.times)
         
@@ -318,7 +345,7 @@ async def price_dcf(request: DCFRequest):
         discounted_cfs = [cf / math.pow(1 + request.discount_rate, t) 
                          for cf, t in zip(request.cash_flows, times)]
         
-        return PricingResponse(
+        result = PricingResponse(
             price=npv_value,
             model="DCF",
             parameters=request.dict(),
@@ -328,12 +355,28 @@ async def price_dcf(request: DCFRequest):
                 "discounted_cash_flows": discounted_cfs
             }
         )
+        
+        # Cache the result in the background
+        background_tasks.add_task(cache_result, model_id, parameters, result.dict())
+        
+        return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/price/hull-white", response_model=PricingResponse)
-async def price_hull_white(request: HullWhiteRequest):
+async def price_hull_white(request: HullWhiteRequest, background_tasks: BackgroundTasks):
     """Price bonds using Hull-White model"""
+    
+    # Check cache first
+    model_id = "hull-white"
+    parameters = request.dict()
+    cached_result = get_cached_result(model_id, parameters)
+    if cached_result:
+        print("Cache hit for Hull-White!")
+        return cached_result
+    
+    print("Cache miss for Hull-White, calculating...")
+    
     try:
         price = hull_white_zero_coupon_bond_price_mc(
             request.face_value, request.maturity, request.r0,
@@ -354,7 +397,7 @@ async def price_hull_white(request: HullWhiteRequest):
         
         yields = [-math.log(p / request.face_value) / mat for p, mat in zip(prices, maturities)]
         
-        return PricingResponse(
+        result = PricingResponse(
             price=price,
             model="Hull-White",
             parameters=request.dict(),
@@ -364,12 +407,28 @@ async def price_hull_white(request: HullWhiteRequest):
                 "yields": yields
             }
         )
+        
+        # Cache the result in the background
+        background_tasks.add_task(cache_result, model_id, parameters, result.dict())
+        
+        return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/price/heston", response_model=PricingResponse)
-async def price_heston(request: HestonRequest):
+async def price_heston(request: HestonRequest, background_tasks: BackgroundTasks):
     """Price options using Heston model"""
+    
+    # Check cache first
+    model_id = "heston"
+    parameters = request.dict()
+    cached_result = get_cached_result(model_id, parameters)
+    if cached_result:
+        print("Cache hit for Heston!")
+        return cached_result
+    
+    print("Cache miss for Heston, calculating...")
+    
     try:
         price = heston_monte_carlo_price(
             request.S0, request.K, request.T, request.r,
@@ -390,7 +449,7 @@ async def price_heston(request: HestonRequest):
             )
             prices.append(p)
         
-        return PricingResponse(
+        result = PricingResponse(
             price=price,
             model="Heston",
             parameters=request.dict(),
@@ -399,6 +458,11 @@ async def price_heston(request: HestonRequest):
                 "prices": prices
             }
         )
+        
+        # Cache the result in the background
+        background_tasks.add_task(cache_result, model_id, parameters, result.dict())
+        
+        return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
