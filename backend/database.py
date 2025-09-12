@@ -33,16 +33,25 @@ def init_db():
 
 def get_parameters_hash(parameters):
     """Generate a consistent hash from parameters dict"""
-    # Round numeric values to reduce unnecessary cache misses
-    rounded_params = {}
+    # Normalize parameters to ensure consistent hashing
+    normalized_params = {}
     for key, value in parameters.items():
-        if isinstance(value, float):
-            rounded_params[key] = round(value, 4)  # Round to 4 decimal places
+        if isinstance(value, (int, float)):
+            # Round numeric values to reduce unnecessary cache misses
+            normalized_params[key] = round(float(value), 4)
+        elif isinstance(value, str):
+            try:
+                # Try to convert string to float for numeric parameters
+                float_val = float(value)
+                normalized_params[key] = round(float_val, 4)
+            except ValueError:
+                # Keep as string if it's not numeric
+                normalized_params[key] = value
         else:
-            rounded_params[key] = value
+            normalized_params[key] = value
             
     # Create sorted JSON string for consistent hashing
-    param_str = json.dumps(rounded_params, sort_keys=True)
+    param_str = json.dumps(normalized_params, sort_keys=True)
     return hashlib.md5(param_str.encode()).hexdigest()
 
 def get_cached_result(model_id, parameters):
@@ -50,6 +59,7 @@ def get_cached_result(model_id, parameters):
     db = SessionLocal()
     try:
         param_hash = get_parameters_hash(parameters)
+        print(f"Looking for cache with hash: {param_hash} for parameters: {parameters}")
         cache_entry = db.query(CalculationCache).filter(
             CalculationCache.model_id == model_id,
             CalculationCache.parameters_hash == param_hash
@@ -60,7 +70,9 @@ def get_cached_result(model_id, parameters):
             cache_entry.access_count += 1
             cache_entry.last_accessed = datetime.now()
             db.commit()
+            print(f"Cache hit! Returning cached result.")
             return json.loads(cache_entry.result)
+        print(f"Cache miss! No entry found.")
         return None
     finally:
         db.close()
@@ -70,21 +82,39 @@ def cache_result(model_id, parameters, result):
     db = SessionLocal()
     try:
         param_hash = get_parameters_hash(parameters)
+        print(f"Caching result with hash: {param_hash} for parameters: {parameters}")
+        
         # Convert result to JSON string
         result_json = json.dumps(result)
         parameters_json = json.dumps(parameters)
         
-        cache_entry = CalculationCache(
-            model_id=model_id,
-            parameters_hash=param_hash,
-            parameters=parameters_json,
-            result=result_json
-        )
-        db.add(cache_entry)
+        # Check if entry already exists (in case of race condition)
+        existing_entry = db.query(CalculationCache).filter(
+            CalculationCache.model_id == model_id,
+            CalculationCache.parameters_hash == param_hash
+        ).first()
+        
+        if existing_entry:
+            print(f"Entry already exists, updating...")
+            existing_entry.result = result_json
+            existing_entry.parameters = parameters_json
+            existing_entry.last_accessed = datetime.now()
+            existing_entry.access_count += 1
+        else:
+            print(f"Creating new cache entry...")
+            cache_entry = CalculationCache(
+                model_id=model_id,
+                parameters_hash=param_hash,
+                parameters=parameters_json,
+                result=result_json
+            )
+            db.add(cache_entry)
+        
         db.commit()
+        print(f"Successfully cached result!")
     except Exception as e:
-        db.rollback()
         print(f"Error caching result: {e}")
+        db.rollback()
     finally:
         db.close()
 

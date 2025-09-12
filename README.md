@@ -167,6 +167,22 @@ This section provides a high-level walkthrough of the main parts of the project 
 
 ---
 
+## Performance & Caching
+
+The backend includes an intelligent caching system to improve performance:
+
+- **SQLite Database**: Automatically created as `cache.db` in the backend directory
+- **Parameter Hashing**: Identical parameter combinations are cached and retrieved instantly
+- **Background Processing**: Cache operations don't block API responses
+- **Auto-Cleanup**: Old cache entries are cleaned up automatically
+- **Local Only**: The cache database is not included in the repository (added to `.gitignore`)
+
+When you run the same calculation twice, you'll see:
+- First time: "Cache miss for [Model], calculating..."
+- Second time: "Cache hit for [Model]!" (instant response)
+
+---
+
 ## License
 
 This project is for educational and research purposes.
