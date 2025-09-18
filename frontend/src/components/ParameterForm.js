@@ -80,75 +80,33 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
 
   const renderParameterField = (param) => {
     const value = formData[param] || '';
-
-    switch (param) {
-      case 'cash_flows':
-        return (
-          <div>
-            {(formData.cash_flows || []).map((cf, index) => (
-              <div key={index} style={{ display: 'flex', gap: '10px', marginBottom: '5px' }}>
-                <input
-                  type="number"
-                  value={cf}
-                  onChange={(e) => handleCashFlowChange(index, e.target.value)}
-                  placeholder={`Cash flow ${index + 1}`}
-                  style={{ flex: 1 }}
-                />
-                <button
-                  type="button"
-                  onClick={() => removeCashFlow(index)}
-                  style={{ padding: '5px 10px', background: '#dc3545', color: 'white', border: 'none', borderRadius: '3px' }}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={addCashFlow}
-              style={{ padding: '5px 10px', background: '#28a745', color: 'white', border: 'none', borderRadius: '3px', marginTop: '5px' }}
-            >
-              Add Cash Flow
-            </button>
-          </div>
-        );
-
-      default:
-        // Use slider and text input for numeric parameters
-        const sliderConfig = getSliderConfig(param);
-        return (
-          <div style={{ marginBottom: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '5px' }}>
-              <label style={{ minWidth: '120px' }}>{getParameterLabel(param)}:</label>
-              <input
-                type="number"
-                min={sliderConfig.min}
-                max={sliderConfig.max}
-                step={sliderConfig.step}
-                value={value}
-                onChange={(e) => handleInputChange(param, e.target.value)}
-                style={{ 
-                  width: '100px', 
-                  padding: '4px 8px', 
-                  border: '1px solid #ccc', 
-                  borderRadius: '4px',
-                  fontSize: '14px'
-                }}
-                placeholder="Enter value"
-              />
+    // Only display the value, do not allow editing
+    if (param === 'cash_flows') {
+      return (
+        <div>
+          {(formData.cash_flows || []).map((cf, index) => (
+            <div key={index} style={{ marginBottom: '5px' }}>
+              <span>Cash flow {index + 1}: <strong>{cf}</strong></span>
             </div>
-            <input
-              type="range"
-              min={sliderConfig.min}
-              max={sliderConfig.max}
-              step={sliderConfig.step}
-              value={value}
-              onChange={(e) => handleInputChange(param, e.target.value)}
-              style={{ width: '100%', marginTop: '5px' }}
-            />
-          </div>
-        );
+          ))}
+        </div>
+      );
     }
+    const sliderConfig = getSliderConfig(param);
+    return (
+      <div style={{ marginBottom: '10px' }}>
+        <span style={{ minWidth: '120px', display: 'block' }}>{getParameterLabel(param)}: <strong>{value}</strong></span>
+        <input
+          type="range"
+          min={sliderConfig.min}
+          max={sliderConfig.max}
+          step={sliderConfig.step}
+          value={value}
+          onChange={(e) => handleInputChange(param, e.target.value)}
+          style={{ width: '100%', marginTop: '5px' }}
+        />
+      </div>
+    );
   };
 
   const getParameterLabel = (param) => {
