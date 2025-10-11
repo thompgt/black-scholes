@@ -368,52 +368,64 @@ async def price_capm(request: CAPMRequest):
                 # Non-fatal, include message in visualization_data
                 vis['backtest_error'] = str(e)
 
-        # Optional AI summary using LangChain/OpenAI (if requested)
+        # Optional AI summary using Hugging Face with chain-of-thought prompting (if requested)
         ai_summary_text = None
         if request.ai_summary:
             try:
-                # Keep langchain import local to avoid forcing dependency unless used
-                from langchain import LLMChain, PromptTemplate
-                from langchain.llms import OpenAI
+                # Prefer the Hugging Face Inference API if token and network available, else fall back to local transformers
+                use_inference_api = False
+                try:
+                    from huggingface_hub import InferenceApi
+                    use_inference_api = True
+                except Exception:
+                    use_inference_api = False
 
-                # Build a few-shot prompt with examples to reduce repetitive outputs
+                # Model selection: environment variable HF_MODEL (default to a flan-style T5) - can be changed by user
+                hf_model = os.environ.get("HF_MODEL", "google/flan-t5-large")
+
+                # Build few-shot chain-of-thought examples
                 examples = [
-                    (1.2, 0.08, "Given a beta of 1.2 and a market return of 8%, the asset is expected to outperform the market slightly, assuming current conditions hold."),
-                    (0.8, 0.06, "Given a beta of 0.8 and a market return of 6%, the asset is expected to underperform the market slightly, reflecting lower sensitivity to market moves."),
-                    (1.0, 0.07, "With a beta of 1.0 and a market return of 7%, the asset is expected to move roughly in line with the market.")
+                    (1.2, 0.08, "The asset should slightly outperform because beta > 1 means higher sensitivity to market moves."),
+                    (0.8, 0.06, "The asset should slightly underperform because beta < 1 means lower sensitivity to market moves."),
+                    (1.0, 0.07, "The asset should move roughly in line with the market because beta = 1.")
                 ]
 
                 example_text = "\n\n".join([
-                    f"Beta: {b}, Market Return: {r*100:.2f}% -> {s}" for b, r, s in examples
+                    (f"Input: Beta: {b}, Market Return: {r*100:.2f}%\n"
+                     "Reasoning: Let's think step by step. Beta indicates sensitivity to market moves; compare beta to 1 to judge relative sensitivity.\n"
+                     f"Conclusion: {s}\n"
+                     "Answer: " + s)
+                    for b, r, s in examples
                 ])
 
-                prompt_text = (
-                    f"Here are examples of brief plain-English summaries for CAPM expectations:\n\n{example_text}\n\n"
-                    f"Now write a concise (one-sentence) plain-English summary for the following inputs:\n"
-                    f"Beta: {request.beta}, Market Return: {request.market_return*100:.2f}%\n\nSummary:"
+                prompt = (
+                    "Below are examples that show step-by-step reasoning (chain-of-thought) followed by a concise one-sentence answer.\n\n"
+                    f"{example_text}\n\n"
+                    f"Now for the query:\nBeta: {request.beta}, Market Return: {request.market_return*100:.2f}%\n"
+                    "Reasoning: Let's think step by step.\nAnswer:"
                 )
 
-                # Use LangChain's PromptTemplate + LLMChain for a structured few-shot prompt
-                prompt_template = PromptTemplate(
-                    input_variables=['examples', 'beta', 'market_return_percent'],
-                    template=(
-                        "Here are examples of brief plain-English summaries for CAPM expectations:\n\n"
-                        "{examples}\n\n"
-                        "Now write a concise (one-sentence) plain-English summary for the following inputs:\n"
-                        "Beta: {beta}, Market Return: {market_return_percent}%\n\nSummary:"
-                    )
-                )
+                if use_inference_api:
+                    # Use hosted Inference API (token optional)
+                    hf_token = os.environ.get("HF_API_TOKEN")
+                    inference = InferenceApi(repo_id=hf_model, token=hf_token)
+                    out = inference(prompt, params={"max_new_tokens": 200, "temperature": 0.0})
+                    # Handle different response shapes
+                    if isinstance(out, list) and out and isinstance(out[0], dict) and "generated_text" in out[0]:
+                        ai_summary_text = out[0]["generated_text"].strip()
+                    elif isinstance(out, dict) and "generated_text" in out:
+                        ai_summary_text = out["generated_text"].strip()
+                    else:
+                        ai_summary_text = str(out).strip()
+                else:
+                    # Local transformers fallback (if installed)
+                    from transformers import pipeline
+                    gen = pipeline("text2text-generation", model=hf_model)
+                    gen_out = gen(prompt, max_length=200, do_sample=False)
+                    ai_summary_text = gen_out[0].get("generated_text", "").strip()
 
-                llm = OpenAI(temperature=0)
-                chain = LLMChain(llm=llm, prompt=prompt_template)
-                market_return_percent = f"{request.market_return * 100:.2f}"
-                ai_summary_text = chain.run({
-                    'examples': example_text,
-                    'beta': request.beta,
-                    'market_return_percent': market_return_percent
-                })
-            except Exception as e:
-                # If anything fails (missing API key, libs), provide a fallback deterministic summary
+            except Exception:
+                # If anything fails (missing libs, no token, OOM), provide a deterministic fallback
                 ai_summary_text = (f"Given a beta of {request.beta} and a market return of {request.market_return*100:.2f}% , "
                                    "the asset is expected to move in the same direction as the market; "
                                    "a beta > 1 implies higher sensitivity (amplified moves) relative to the market.")
