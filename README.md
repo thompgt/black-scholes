@@ -38,6 +38,25 @@ This project uses Poetry for Python dependency management and a React frontend m
 
    The backend will run on [http://localhost:8000](http://localhost:8000)
 
+  ### Optional CAPM Backtesting and AI Summary
+
+  The CAPM endpoint can perform historical backtesting (requires `pandas`) and generate a short AI summary using LangChain/OpenAI. These are optional features.
+
+  - To enable backtesting, ensure `pandas` is available in your environment. Install it with Poetry:
+
+  ```bash
+  poetry add pandas
+  ```
+
+  - To enable AI summaries, install `langchain` and an LLM provider (example: `openai`) and set the `OPENAI_API_KEY` environment variable:
+
+  ```bash
+  poetry add langchain openai
+  setx OPENAI_API_KEY "your_api_key_here"
+  ```
+
+  If LangChain/OpenAI are not available or the API key is not set, the backend will return a deterministic fallback summary instead of calling the API.
+
 
 ### Frontend Setup
 

@@ -228,7 +228,18 @@ const ResultDisplay = ({ result, loading }) => {
                   mode: 'markers',
                   name: 'Market Portfolio',
                   marker: { size: 12, color: '#dc3545' }
-                }
+                },
+                // NASDAQ / DOW points if provided
+                ...(data.index_points ? Object.entries(data.index_points).map(([name, p]) => ({
+                  x: [p.beta],
+                  y: [p.return],
+                  type: 'scatter',
+                  mode: 'markers+text',
+                  name,
+                  text: [name],
+                  textposition: 'top center',
+                  marker: { size: 10, color: name === 'DOW' ? '#ff7f0e' : undefined }
+                })) : [])
               ]}
               layout={{
                 title: 'Capital Asset Pricing Model',
@@ -238,6 +249,51 @@ const ResultDisplay = ({ result, loading }) => {
                 margin: { l: 50, r: 50, t: 50, b: 50 }
               }}
             />
+
+            {/* Backtest chart if available */}
+            {data.backtest && (
+              <div style={{ marginTop: '20px' }}>
+                <h4>Historical Backtest (Cumulative Returns)</h4>
+                <Plot
+                  data={[
+                    {
+                      x: data.backtest.dates,
+                      y: data.backtest.asset_cum,
+                      type: 'scatter',
+                      mode: 'lines',
+                      name: 'Asset',
+                      line: { color: '#667eea' }
+                    },
+                    {
+                      x: data.backtest.dates,
+                      y: data.backtest.market_cum,
+                      type: 'scatter',
+                      mode: 'lines',
+                      name: 'Market',
+                      line: { color: '#adb5bd' }
+                    }
+                  ]}
+                  layout={{
+                    xaxis: { title: 'Date' },
+                    yaxis: { title: 'Cumulative Return' },
+                    height: 360,
+                    margin: { l: 50, r: 50, t: 30, b: 50 }
+                  }}
+                />
+
+                <div style={{ marginTop: '10px', padding: '10px', background: '#f8f9fa', borderRadius: 6 }}>
+                  <strong>Realized Beta:</strong> {data.backtest.realized_beta?.toFixed(4)}
+                </div>
+              </div>
+            )}
+
+            {/* AI-generated summary if present */}
+            {data.ai_summary && (
+              <div style={{ marginTop: '18px', padding: '12px', background: '#eef2ff', borderRadius: 6 }}>
+                <strong>AI Summary:</strong>
+                <p style={{ margin: '8px 0 0 0' }}>{data.ai_summary}</p>
+              </div>
+            )}
           </div>
         );
 

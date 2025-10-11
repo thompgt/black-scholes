@@ -76,6 +76,12 @@ class CAPMRequest(BaseModel):
     risk_free_rate: float
     beta: float
     market_return: float
+    # Optional fields for historical backtesting / tickers
+    asset_ticker: Optional[str] = None  # e.g., 'AAPL'
+    market_ticker: Optional[str] = '^GSPC'  # default to S&P 500
+    history_years: Optional[int] = 3
+    backtest: Optional[bool] = False
+    ai_summary: Optional[bool] = False
 
 class DCFRequest(BaseModel):
     cash_flows: List[float]
@@ -143,7 +149,7 @@ async def get_models():
                 "id": "capm",
                 "name": "CAPM",
                 "description": "Capital Asset Pricing Model for expected returns",
-                "parameters": ["risk_free_rate", "beta", "market_return"]
+                "parameters": ["risk_free_rate", "beta", "market_return", "asset_ticker", "market_ticker", "history_years", "backtest", "ai_summary"]
             },
             {
                 "id": "dcf",
@@ -279,27 +285,152 @@ async def price_monte_carlo(request: MonteCarloRequest, background_tasks: Backgr
 
 @app.post("/price/capm", response_model=PricingResponse)
 async def price_capm(request: CAPMRequest):
-    """Calculate expected return using CAPM"""
+    """Calculate expected return using CAPM and optionally perform historical backtesting and AI summary."""
     try:
         expected_return = capm_expected_return(
             request.risk_free_rate, request.beta, request.market_return
         )
-        
+
         # Generate visualization data - security market line
         betas = np.linspace(0, 2, 50)
-        returns = [capm_expected_return(request.risk_free_rate, beta, request.market_return) 
+        returns = [capm_expected_return(request.risk_free_rate, beta, request.market_return)
                   for beta in betas]
-        
-        return PricingResponse(
+
+        vis = {
+            "betas": betas.tolist(),
+            "expected_returns": returns,
+            "market_point": [1.0, request.market_return]
+        }
+
+        # Add NASDAQ and Dow Jones points (approximate betas relative to market = 1)
+        # We'll set their betas to 1.0 and use their recent annual returns as coordinates
+        try:
+            indices = {
+                'NASDAQ': '^IXIC',
+                'DOW': '^DJI'
+            }
+            index_points = {}
+            for name, ticker in indices.items():
+                idx = yf.Ticker(ticker)
+                hist = idx.history(period='1y')
+                if not hist.empty:
+                    # annual return approx from last year
+                    start = hist['Close'].iloc[0]
+                    end = hist['Close'].iloc[-1]
+                    ann_return = (end / start - 1.0)
+                else:
+                    ann_return = request.market_return
+                index_points[name] = {'beta': 1.0, 'return': ann_return}
+            vis['index_points'] = index_points
+        except Exception as _:
+            # Non-critical
+            vis['index_points'] = {}
+
+        # Historical backtesting
+        backtest_result = None
+        if request.backtest and request.asset_ticker:
+            try:
+                years = max(1, int(request.history_years or 3))
+                period = f"{years}y"
+                asset = yf.Ticker(request.asset_ticker)
+                market = yf.Ticker(request.market_ticker or '^GSPC')
+                a_hist = asset.history(period=period)['Close']
+                m_hist = market.history(period=period)['Close']
+
+                # align by index (dates)
+                df = None
+                if not a_hist.empty and not m_hist.empty:
+                    import pandas as pd
+                    df = pd.DataFrame({'asset': a_hist, 'market': m_hist}).dropna()
+                    # compute daily returns
+                    df['asset_ret'] = df['asset'].pct_change()
+                    df['market_ret'] = df['market'].pct_change()
+                    df = df.dropna()
+
+                    # realized beta via linear regression (asset_ret ~ market_ret)
+                    X = df['market_ret'].values.reshape(-1, 1)
+                    y = df['asset_ret'].values
+                    # simple OLS
+                    beta_hat = float(np.cov(df['asset_ret'], df['market_ret'])[0, 1] / np.var(df['market_ret']))
+
+                    # cumulative returns for backtest visualization
+                    df['asset_cum'] = (1 + df['asset_ret']).cumprod() - 1
+                    df['market_cum'] = (1 + df['market_ret']).cumprod() - 1
+
+                    backtest_result = {
+                        'dates': df.index.strftime('%Y-%m-%d').tolist(),
+                        'asset_cum': df['asset_cum'].tolist(),
+                        'market_cum': df['market_cum'].tolist(),
+                        'realized_beta': beta_hat
+                    }
+                    vis['backtest'] = backtest_result
+            except Exception as e:
+                # Non-fatal, include message in visualization_data
+                vis['backtest_error'] = str(e)
+
+        # Optional AI summary using LangChain/OpenAI (if requested)
+        ai_summary_text = None
+        if request.ai_summary:
+            try:
+                # Keep langchain import local to avoid forcing dependency unless used
+                from langchain import LLMChain, PromptTemplate
+                from langchain.llms import OpenAI
+
+                # Build a few-shot prompt with examples to reduce repetitive outputs
+                examples = [
+                    (1.2, 0.08, "Given a beta of 1.2 and a market return of 8%, the asset is expected to outperform the market slightly, assuming current conditions hold."),
+                    (0.8, 0.06, "Given a beta of 0.8 and a market return of 6%, the asset is expected to underperform the market slightly, reflecting lower sensitivity to market moves."),
+                    (1.0, 0.07, "With a beta of 1.0 and a market return of 7%, the asset is expected to move roughly in line with the market.")
+                ]
+
+                example_text = "\n\n".join([
+                    f"Beta: {b}, Market Return: {r*100:.2f}% -> {s}" for b, r, s in examples
+                ])
+
+                prompt_text = (
+                    f"Here are examples of brief plain-English summaries for CAPM expectations:\n\n{example_text}\n\n"
+                    f"Now write a concise (one-sentence) plain-English summary for the following inputs:\n"
+                    f"Beta: {request.beta}, Market Return: {request.market_return*100:.2f}%\n\nSummary:"
+                )
+
+                # Use LangChain's PromptTemplate + LLMChain for a structured few-shot prompt
+                prompt_template = PromptTemplate(
+                    input_variables=['examples', 'beta', 'market_return_percent'],
+                    template=(
+                        "Here are examples of brief plain-English summaries for CAPM expectations:\n\n"
+                        "{examples}\n\n"
+                        "Now write a concise (one-sentence) plain-English summary for the following inputs:\n"
+                        "Beta: {beta}, Market Return: {market_return_percent}%\n\nSummary:"
+                    )
+                )
+
+                llm = OpenAI(temperature=0)
+                chain = LLMChain(llm=llm, prompt=prompt_template)
+                market_return_percent = f"{request.market_return * 100:.2f}"
+                ai_summary_text = chain.run({
+                    'examples': example_text,
+                    'beta': request.beta,
+                    'market_return_percent': market_return_percent
+                })
+            except Exception as e:
+                # If anything fails (missing API key, libs), provide a fallback deterministic summary
+                ai_summary_text = (f"Given a beta of {request.beta} and a market return of {request.market_return*100:.2f}% , "
+                                   "the asset is expected to move in the same direction as the market; "
+                                   "a beta > 1 implies higher sensitivity (amplified moves) relative to the market.")
+
+        payload = PricingResponse(
             price=expected_return,
             model="CAPM",
             parameters=request.dict(),
-            visualization_data={
-                "betas": betas.tolist(),
-                "expected_returns": returns,
-                "market_point": [1.0, request.market_return]
-            }
+            visualization_data=vis
         )
+
+        # attach summary if available
+        if ai_summary_text:
+            payload.visualization_data = payload.visualization_data or {}
+            payload.visualization_data['ai_summary'] = ai_summary_text
+
+        return payload
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 

@@ -15,7 +15,7 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
       case 'black-scholes':
         return { S: "100", K: "100", T: "1", r: "0.05", sigma: "0.2" };
       case 'capm':
-        return { risk_free_rate: "0.02", beta: "1.2", market_return: "0.08" };
+        return { risk_free_rate: "0.02", beta: "1.2", market_return: "0.08", asset_ticker: "AAPL", market_ticker: "^GSPC", history_years: 3, backtest: false, ai_summary: false };
       default:
         return {};
     }
@@ -79,6 +79,33 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
         );
 
       default:
+        // Handle specific non-slider fields
+        if (param === 'asset_ticker' || param === 'market_ticker') {
+          return (
+            <input
+              type="text"
+              value={value}
+              onChange={(e) => handleInputChange(param, e.target.value)}
+              placeholder={param}
+            />
+          );
+        }
+
+        if (param === 'backtest' || param === 'ai_summary') {
+          return (
+            <div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <input
+                  type="checkbox"
+                  checked={!!value}
+                  onChange={(e) => handleInputChange(param, e.target.checked)}
+                />
+                <span style={{ fontSize: '0.9rem' }}>{getParameterLabel(param)}</span>
+              </label>
+            </div>
+          );
+        }
+
         // Use slider for numeric parameters
         const sliderConfig = getSliderConfig(param);
         return (
@@ -109,6 +136,11 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
       risk_free_rate: 'Risk-free Rate',
       beta: 'Beta',
       market_return: 'Market Return',
+  asset_ticker: 'Asset Ticker',
+  market_ticker: 'Market Ticker',
+  history_years: 'History (years)',
+  backtest: 'Run Backtest',
+  ai_summary: 'Generate AI Summary',
       cash_flows: 'Cash Flows',
       discount_rate: 'Discount Rate',
       face_value: 'Face Value',
@@ -137,6 +169,9 @@ const ParameterForm = ({ model, parameters, onParameterChange, loading }) => {
       risk_free_rate: { min: 0, max: 0.1, step: 0.001 },
       beta: { min: 0, max: 2, step: 0.01 },
       market_return: { min: 0, max: 0.2, step: 0.001 },
+  history_years: { min: 1, max: 10, step: 1 },
+  backtest: { min: 0, max: 1, step: 1 },
+  ai_summary: { min: 0, max: 1, step: 1 },
       discount_rate: { min: 0, max: 0.1, step: 0.001 },
       face_value: { min: 0, max: 1000, step: 1 },
       maturity: { min: 0.01, max: 30, step: 0.01 },
