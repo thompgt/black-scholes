@@ -9,6 +9,12 @@ A comprehensive web application for financial pricing calculations with interact
 - **Interactive Visualizations**: Plotly.js charts for all models
 - **Modern UI**: React frontend with responsive design
 
+## Screenshots
+
+![Black-Scholes parameters, call and put prices, option charts and Greeks](images/app_in_use.png)
+
+![Call option value, payoff at expiry and profit/loss across spot prices](images/call_option_chart.png)
+
 A comprehensive web application for financial pricing calculations with interactive visualizations.
 
 ---
